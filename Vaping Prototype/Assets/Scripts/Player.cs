@@ -20,6 +20,16 @@ public class Player : MonoBehaviour
     [SerializeField] Color WithdrawlVignetteColor = Color.white;
     [SerializeField] RawImage WithdrawlVignette;
 
+    [Header("Side Effect: Coughing")]
+    [SerializeField] Vector2 CoughingRandomTime;
+    [SerializeField] float CoughingTimer = 0;
+    [SerializeField] AudioSource CoughingAudioSource;
+
+    [Header("Interact")]
+    [SerializeField] float InteractRadius = 1.5f;
+    [SerializeField] LayerMask InteractMask;
+    Interactable closestInteractable = null;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -36,6 +46,25 @@ public class Player : MonoBehaviour
         {
             Vape();
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (controller.linearVelocity.magnitude > 0.1f)
+        {
+            FindInteractable();
+        }
+
+        if (closestInteractable != null)
+        {
+            closestInteractable.InteractionIdentifier.SetActive(true);
+
+            if (Input.GetKeyDown(KeyCode.E))
+            {
+                closestInteractable.Interact();
+            }
+        }
+        
     }
 
     private void Move()
@@ -72,6 +101,16 @@ public class Player : MonoBehaviour
                 cam.transform.position = new Vector3(transform.position.x, transform.position.y, -10);
                 WithdrawlVignette.color = new Color(WithdrawlVignetteColor.r, WithdrawlVignetteColor.g, WithdrawlVignetteColor.b, 0);
             }
+
+            //Coughing
+            CoughingTimer -= Time.deltaTime;
+
+            if (CoughingTimer <= 0)
+            {
+                CoughingTimer = Random.Range(CoughingRandomTime.x, CoughingRandomTime.y);
+                Debug.Log("Cough Cough");
+                CoughingAudioSource.Play();
+            }
         }
     }
 
@@ -82,9 +121,59 @@ public class Player : MonoBehaviour
             CurrentIntensity++;
         }
 
+        if (CurrentIntensity == 3)
+        {
+            CoughingTimer = Random.Range(CoughingRandomTime.x, CoughingRandomTime.y);
+        }
+
         if (CurrentIntensity >= 3)
         {
             CurrentWithdrawlValue = MaxWithdrawlValue;
         }
+    }
+
+    void FindInteractable()
+    {
+        Collider2D[] InteractablesInRange = Physics2D.OverlapCircleAll(transform.position, InteractRadius, InteractMask);
+
+        if (InteractablesInRange.Length == 1)
+        {
+            closestInteractable = InteractablesInRange[0].GetComponent<Interactable>();
+        }
+        else if (InteractablesInRange.Length > 1)
+        {
+            int indexValue = 0;
+            float Distance = 0;
+
+            for (int i = 0; i < InteractablesInRange.Length; i++)
+            {
+                if (i == 0)
+                {
+                    Distance = Vector2.Distance(InteractablesInRange[i].transform.position, transform.position);
+                }
+                else
+                {
+                    float NewDistance = Vector2.Distance(InteractablesInRange[i].transform.position, transform.position);
+
+                    if (Distance > NewDistance)
+                    {
+                        indexValue = i;
+                        Distance = NewDistance;
+                    }
+                }
+            }
+
+            closestInteractable = InteractablesInRange[indexValue].GetComponent<Interactable>();
+        }
+        else
+        {
+            closestInteractable = null;
+        }
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.blue;
+        Gizmos.DrawWireSphere(transform.position, InteractRadius);
     }
 }
