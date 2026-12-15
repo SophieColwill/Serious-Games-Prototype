@@ -1,6 +1,8 @@
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
 
 [RequireComponent (typeof(Rigidbody2D))]
 public class Player : MonoBehaviour
@@ -29,6 +31,8 @@ public class Player : MonoBehaviour
     [SerializeField] float InteractRadius = 1.5f;
     [SerializeField] LayerMask InteractMask;
     Interactable closestInteractable = null;
+    [SerializeField] TMP_Text InteractDetailBox;
+    public static List<string> InteractionStrings = new List<string>();
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -46,6 +50,30 @@ public class Player : MonoBehaviour
         {
             Vape();
         }
+
+        InteractDetailBox.text = "";
+
+        if (InteractionStrings.Count != 0)
+        {
+            for (int i = 0; i < InteractionStrings.Count; i++)
+            {
+                InteractDetailBox.text += InteractionStrings[i];
+                if (i != InteractionStrings.Count - 1)
+                {
+                    InteractDetailBox.text += "\n";
+                }
+            }
+        }
+    }
+
+    public static void AddInteractionText(string text)
+    {
+        if (InteractionStrings.Count == 5)
+        {
+            InteractionStrings.RemoveAt(0);
+        }
+
+        InteractionStrings.Add(text);
     }
 
     private void LateUpdate()
@@ -90,15 +118,15 @@ public class Player : MonoBehaviour
                 float IntensityMagnitude = (WithdrawlGraceValue - CurrentWithdrawlValue) / WithdrawlGraceValue;
 
                 //Screen Shake
-                float CamPosX = transform.position.x + (Random.Range(0f,1f) * IntensityMagnitude);
-                float CamPosY = transform.position.y + (Random.Range(0f, 1f) * IntensityMagnitude);
+                float CamPosX = (Random.Range(0f,1f) * IntensityMagnitude);
+                float CamPosY = (Random.Range(0f, 1f) * IntensityMagnitude);
                 cam.transform.position = new Vector3(CamPosX, CamPosY, -10);
 
                 WithdrawlVignette.color = new Color(WithdrawlVignetteColor.r, WithdrawlVignetteColor.g, WithdrawlVignetteColor.b, IntensityMagnitude);
             }
             else
             {
-                cam.transform.position = new Vector3(transform.position.x, transform.position.y, -10);
+                //cam.transform.position = new Vector3(transform.position.x, transform.position.y, -10);
                 WithdrawlVignette.color = new Color(WithdrawlVignetteColor.r, WithdrawlVignetteColor.g, WithdrawlVignetteColor.b, 0);
             }
 

@@ -6,6 +6,6 @@ public class InteractableTest : Interactable
 
     public override void Interact()
     {
-        Debug.Log(OutputString);
+        Player.AddInteractionText(OutputString);
     }
 }
